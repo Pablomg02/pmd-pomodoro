@@ -6,12 +6,17 @@ readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly PROJECT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 readonly HEALTH_TIMEOUT_SECONDS=120
 readonly DB_FILE="pmd.sqlite"
+# El puerto del anfitrión. Se puede fijar por entorno si el 3000 ya está ocupado:
+#   PUERTO=3100 ./scripts/install.sh
+PUERTO="${PUERTO:-3000}"
+readonly PUERTO
 
 usage() {
   cat <<'EOF'
 Uso: ./scripts/install.sh
 
 Prepara y arranca PMD-Pomodoro por primera vez en la Raspberry Pi.
+Si el puerto 3000 ya está ocupado: PUERTO=3100 ./scripts/install.sh
 La IP se obtiene de Tailscale y la aplicación no se expone en otras interfaces.
 EOF
 }
@@ -91,6 +96,9 @@ require_command docker
 require_command tailscale
 require_command flock
 
+[[ "$PUERTO" =~ ^[0-9]+$ ]] && (( PUERTO >= 1 && PUERTO <= 65535 )) || \
+  fail "PUERTO no es un puerto válido: $PUERTO"
+
 cd "$PROJECT_DIR"
 exec 9>"$PROJECT_DIR/.deploy.lock"
 flock -n 9 || fail "Ya hay una instalación o despliegue en curso."
@@ -128,6 +136,7 @@ else
   {
     printf '# Generado por scripts/install.sh\n'
     printf 'BIND_ADDRESS=%s\n' "$TAILSCALE_ADDRESS"
+    printf 'PUERTO=%s\n' "$PUERTO"
     printf 'PUID=%s\n' "$(id -u)"
     printf 'PGID=%s\n' "$(id -g)"
     printf 'TZ=%s\n' "$(cat /etc/timezone 2>/dev/null || echo Europe/Madrid)"
@@ -156,5 +165,5 @@ fi
 
 docker compose ps
 log "Instalación completada"
-printf 'Abre http://%s:3000 desde un dispositivo conectado a tu tailnet.\n' "$TAILSCALE_ADDRESS"
+printf 'Abre http://%s:%s desde un dispositivo conectado a tu tailnet.\n' "$TAILSCALE_ADDRESS" "$PUERTO"
 printf 'Para futuras versiones ejecuta: ./scripts/deploy.sh\n'

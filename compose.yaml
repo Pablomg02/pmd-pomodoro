@@ -9,7 +9,9 @@ services:
       TZ: ${TZ:-Europe/Madrid}
     ports:
       # Solo en la interfaz de Tailscale: el puerto no se publica en ninguna otra red.
-      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
+      # Fuera manda PUERTO; dentro del contenedor siempre es 3000, así que el healthcheck y
+      # el Dockerfile no dependen de esto.
+      - "${BIND_ADDRESS:-127.0.0.1}:${PUERTO:-3000}:3000"
     volumes:
       - ./data:/app/data
     healthcheck:

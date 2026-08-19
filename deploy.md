@@ -6,7 +6,7 @@ Todo esto se ejecuta **en la Raspberry Pi**, desde la carpeta del repositorio.
 
 | Ruta | Qué es | ¿En Git? |
 |---|---|---|
-| `.env` | `BIND_ADDRESS`, `PUID`, `PGID`, `TZ`. Lo genera `install.sh`. | No |
+| `.env` | `BIND_ADDRESS`, `PUERTO`, `PUID`, `PGID`, `TZ`. Lo genera `install.sh`. | No |
 | `data/pmd.sqlite` (+ `-wal`, `-shm`) | **Todos** los datos: sesiones, historial y plantillas. | No |
 | `backups/data-<fecha>` | Copia automática antes de cada despliegue. Se conservan 10. | No |
 | `data-fallida-<fecha>` | La base que se rechazó en un rollback. Se conserva para revisarla. | No |
@@ -26,6 +26,16 @@ git clone https://github.com/Pablomg02/pmd-pomodoro.git
 cd pmd-pomodoro
 ./scripts/install.sh
 ```
+
+Si el 3000 ya está ocupado en la Pi —lo está, lo usa `pabloverso-web`— se elige otro puerto:
+
+```bash
+PUERTO=3100 ./scripts/install.sh
+```
+
+Queda escrito en `.env`, así que `deploy.sh` lo respeta después sin tener que repetirlo. Solo
+cambia el lado del anfitrión: dentro del contenedor la aplicación escucha siempre en el 3000, y
+por eso el healthcheck no depende de esto.
 
 Lo que hace, por orden:
 
@@ -157,5 +167,5 @@ sudo systemctl enable --now systemd-timesyncd
 docker compose logs -f app           # registros en vivo
 docker compose ps                    # estado y salud
 docker compose restart app           # reiniciar sin desplegar
-curl http://127.0.0.1:3000/api/salud # comprobar a mano
+curl http://127.0.0.1:"${PUERTO:-3000}"/api/salud   # comprobar a mano
 ```
