@@ -129,7 +129,18 @@ if [[ -f "$PROJECT_DIR/.env" ]]; then
   [[ -n "$configured_address" ]] || fail ".env no contiene BIND_ADDRESS."
   [[ "$configured_address" == "$TAILSCALE_ADDRESS" ]] || \
     fail ".env usa $configured_address, pero la IP actual de Tailscale es $TAILSCALE_ADDRESS."
-  log "Se conserva el archivo .env existente"
+  configured_port="$(read_env_value PUERTO || true)"
+  if [[ -z "$configured_port" ]]; then
+    # Un .env escrito a mano, o creado por una versión anterior de este script, puede no tener
+    # PUERTO. Hay que añadirlo: si no, deploy.sh volvería al 3000 en la siguiente actualización
+    # aunque la instalación funcionase.
+    printf 'PUERTO=%s\n' "$PUERTO" >> "$PROJECT_DIR/.env"
+    log "Se conserva el .env existente y se le añade PUERTO=$PUERTO"
+  elif [[ "$configured_port" != "$PUERTO" ]]; then
+    fail ".env usa el puerto $configured_port, pero se ha pedido el $PUERTO. Edítalo o bórralo."
+  else
+    log "Se conserva el archivo .env existente"
+  fi
 else
   log "Creando .env para la interfaz de Tailscale $TAILSCALE_ADDRESS"
   umask 077
@@ -141,6 +152,13 @@ else
     printf 'PGID=%s\n' "$(id -g)"
     printf 'TZ=%s\n' "$(cat /etc/timezone 2>/dev/null || echo Europe/Madrid)"
   } > "$PROJECT_DIR/.env"
+fi
+
+# Mejor descubrir ahora que el puerto está pillado que después de construir la imagen y con el
+# contenedor a medio crear, que es un estado del que hay que salir a mano con `docker compose down`.
+if (exec 3<>"/dev/tcp/$TAILSCALE_ADDRESS/$PUERTO") 2>/dev/null; then
+  exec 3>&- 2>/dev/null || true
+  fail "El puerto $PUERTO ya está ocupado en $TAILSCALE_ADDRESS. Elige otro: PUERTO=3100 ./scripts/install.sh"
 fi
 
 mkdir -p "$PROJECT_DIR/data" "$PROJECT_DIR/backups"
