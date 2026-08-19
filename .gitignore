@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.env
+data/*.sqlite
+data/*.sqlite-*
+!data/.gitkeep
+backups/
+data-fallida-*/
+.deploy.lock
+.DS_Store

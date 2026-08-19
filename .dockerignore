@@ -1,0 +1,10 @@
+.git
+node_modules
+data
+backups
+tests
+scripts
+*.log
+.env
+deploy.md
+README.md

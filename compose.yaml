@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    # El contenedor corre con el usuario de la Raspberry para poder escribir en ./data.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      DATABASE_PATH: /app/data/pmd.sqlite
+      TZ: ${TZ:-Europe/Madrid}
+    ports:
+      # Solo en la interfaz de Tailscale: el puerto no se publica en ninguna otra red.
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      # /api/salud consulta la base, así que "healthy" significa que el proceso escucha Y que la
+      # base está abierta y migrada, no solo que hay un puerto abierto.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

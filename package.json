@@ -1,0 +1,15 @@
+{
+  "name": "pmd-pomodoro",
+  "version": "1.0.0",
+  "description": "Pomodoro personal para la Raspberry Pi, servido en la tailnet.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
