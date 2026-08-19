@@ -157,7 +157,9 @@ fi
 # Mejor descubrir ahora que el puerto está pillado que después de construir la imagen y con el
 # contenedor a medio crear, que es un estado del que hay que salir a mano con `docker compose down`.
 if (exec 3<>"/dev/tcp/$TAILSCALE_ADDRESS/$PUERTO") 2>/dev/null; then
-  exec 3>&- 2>/dev/null || true
+  # El descriptor se abre y se cierra dentro del subshell: aquí no hay nada que cerrar, y un
+  # `exec 3>&-` sobre un descriptor que no existe es justo el tipo de orden que, con `set -e`,
+  # puede tumbar el script sin decir una palabra.
   fail "El puerto $PUERTO ya está ocupado en $TAILSCALE_ADDRESS. Elige otro: PUERTO=3100 ./scripts/install.sh"
 fi
 
